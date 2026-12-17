@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17191d">
+  <title>SUIVI IT | Gestion des tâches</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo"><span>IT</span><div><h2>SUIVI IT</h2><small>IT MANAGEMENT</small></div></div>
+    <p class="menu-title">MENU PRINCIPAL</p>
+    <nav aria-label="Navigation principale">
+      <a href="#dashboard" class="active" data-view="dashboard">▦ Tableau de bord</a>
+      <a href="#tasks" data-view="dashboard">☷ Gestion des tâches</a>
+      <a href="#incidents" data-view="incidents">◉ Incidents IT</a>
+      <a href="#projects" data-view="projects">◇ Projets IT</a>
+      <a href="#infrastructure" data-view="infrastructure">▤ Infrastructures</a>
+      <a href="#history" data-view="history">◷ Historique</a>
+      <a href="#reports" data-view="reports">▥ Rapports</a>
+    </nav>
+    <div class="sidebar-footer"><span class="online"></span>Plateforme de suivi IT</div>
+  </aside>
+
+  <main class="main" id="dashboard">
+    <header class="topbar"><div><span>Direction des Systèmes d'Information</span><h3>Gestion des activités IT</h3></div><div class="user" aria-label="Équipe informatique">IT</div></header>
+    <section class="content">
+      <div class="page-title"><div><p class="eyebrow">ESPACE DE PILOTAGE</p><h1>Tableau de bord</h1><p>Vue générale du suivi des activités informatiques.</p></div><button class="btn-primary" id="openForm">＋ Nouvelle tâche</button></div>
+      <div class="stats" aria-label="Statistiques des tâches">
+        <article class="stat-card"><span class="stat-icon">▦</span><p>Total des tâches</p><h2 id="totalTasks">0</h2></article>
+        <article class="stat-card"><span class="stat-icon">◷</span><p>En attente</p><h2 id="waitingTasks">0</h2></article>
+        <article class="stat-card"><span class="stat-icon">↗</span><p>En cours</p><h2 id="progressTasks">0</h2></article>
+        <article class="stat-card"><span class="stat-icon">✓</span><p>Terminées</p><h2 id="doneTasks">0</h2></article>
+        <article class="stat-card"><span class="stat-icon">Ⅱ</span><p>Suspendues</p><h2 id="suspendedTasks">0</h2></article>
+        <article class="stat-card"><span class="stat-icon overdue-icon">!</span><p>En retard</p><h2 id="overdueTasks">0</h2></article>
+        <article class="stat-card average-card"><span class="stat-icon">%</span><p>Avancement moyen</p><h2 id="averageProgress">0%</h2></article>
+      </div>
+
+      <section class="task-section" id="tasks">
+        <div class="section-header"><div><h2>Suivi des tâches</h2><p>Ajoutez, attribuez et suivez les activités informatiques.</p></div><div class="filters"><label class="search-box"><span>⌕</span><input id="searchTasks" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche"></label><select id="filterStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option><option>Suspendue</option></select></div></div>
+        <div class="table-container"><table><thead><tr><th>TÂCHE</th><th>FILIALE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>STATUT</th><th>AVANCEMENT</th><th>ACTIONS</th></tr></thead><tbody id="taskTable"></tbody></table></div>
+      </section>
+
+      <section class="activity-section" id="activity"><div class="section-header"><div><h2>Dernières activités</h2><p>Historique des changements apportés aux tâches.</p></div><span class="activity-count" id="activityCount">0 événement</span></div><div id="activityList" class="activity-list"></div></section>
+
+      <section class="module-view" id="view-incidents" hidden>
+        <div class="page-title"><div><p class="eyebrow">ASSISTANCE ET EXPLOITATION</p><h1>Incidents IT</h1><p>Enregistrez et suivez les incidents signalés.</p></div><button class="btn-primary" data-add="incidents">＋ Nouvel incident</button></div>
+        <div class="module-toolbar"><input id="incidentSearch" type="search" placeholder="Rechercher un incident…"><select id="incidentFilter"><option value="">Tous les statuts</option><option>Ouvert</option><option>En cours</option><option>Résolu</option><option>Fermé</option></select></div>
+        <div class="table-container module-table"><table><thead><tr><th>INCIDENT</th><th>FILIALE</th><th>PRIORITÉ</th><th>RESPONSABLE</th><th>DATE</th><th>STATUT</th><th>ACTIONS</th></tr></thead><tbody id="incidentTable"></tbody></table></div>
+      </section>
+      <section class="module-view" id="view-projects" hidden>
+        <div class="page-title"><div><p class="eyebrow">PLANIFICATION</p><h1>Projets IT</h1><p>Pilotez les responsables, échéances et avancement des projets.</p></div><button class="btn-primary" data-add="projects">＋ Nouveau projet</button></div>
+        <div class="module-toolbar"><input id="projectSearch" type="search" placeholder="Rechercher un projet…"></div>
+        <div class="table-container module-table"><table><thead><tr><th>PROJET</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>STATUT</th><th>AVANCEMENT</th><th>ACTIONS</th></tr></thead><tbody id="projectTable"></tbody></table></div>
+      </section>
+      <section class="module-view" id="view-infrastructure" hidden>
+        <div class="page-title"><div><p class="eyebrow">PARC INFORMATIQUE</p><h1>Infrastructures</h1><p>Inventaire local des équipements et services IT.</p></div><button class="btn-primary" data-add="infrastructure">＋ Ajouter une infrastructure</button></div>
+        <div class="module-toolbar"><input id="infraSearch" type="search" placeholder="Rechercher une infrastructure…"><select id="infraFilter"><option value="">Tous les états</option><option>Opérationnel</option><option>En maintenance</option><option>Indisponible</option></select></div>
+        <div class="table-container module-table"><table><thead><tr><th>ÉQUIPEMENT / SERVICE</th><th>TYPE</th><th>FILIALE</th><th>RESPONSABLE</th><th>ÉTAT</th><th>ACTIONS</th></tr></thead><tbody id="infraTable"></tbody></table></div>
+      </section>
+      <section class="module-view" id="view-history" hidden>
+        <div class="page-title"><div><p class="eyebrow">JOURNAL D'ACTIVITÉ</p><h1>Historique complet</h1><p>Événements récents sur les tâches et les autres modules.</p></div></div>
+        <div class="module-toolbar"><input id="historySearch" type="search" placeholder="Rechercher dans l'historique…"></div><div id="fullHistory" class="full-history"></div>
+      </section>
+      <section class="module-view" id="view-reports" hidden>
+        <div class="page-title"><div><p class="eyebrow">ANALYSE ET SAUVEGARDE</p><h1>Rapports</h1><p>Statistiques, retards, tâches terminées et sauvegardes.</p></div></div>
+        <div class="report-actions"><button class="btn-primary" id="exportCsv">Exporter les tâches CSV</button><button class="btn-secondary" id="exportJson">Sauvegarder en JSON</button><label class="btn-secondary file-button">Restaurer JSON<input type="file" id="importJson" accept="application/json,.json" hidden></label></div>
+        <div class="report-grid"><article class="report-card"><h2>Répartition des tâches</h2><div id="taskChart" class="bar-chart"></div></article><article class="report-card"><h2>Statistiques</h2><div id="reportStats" class="report-stats"></div></article></div>
+        <div class="report-card report-table-card"><h2>Tâches en retard</h2><div class="table-container"><table><thead><tr><th>TÂCHE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>AVANCEMENT</th></tr></thead><tbody id="overdueTable"></tbody></table></div></div>
+        <div class="report-card report-table-card"><h2>Tâches terminées</h2><div class="table-container"><table><thead><tr><th>TÂCHE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>MODIFIÉE LE</th></tr></thead><tbody id="completedTable"></tbody></table></div></div>
+      </section>
+      <p class="storage-note">Les données sont enregistrées dans le stockage local de ce navigateur et ne sont pas partagées entre appareils.</p>
+    </section>
+  </main>
+
+  <div class="modal" id="taskModal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header"><div><p class="eyebrow">GESTION DES ACTIVITÉS</p><h2 id="modalTitle">Nouvelle tâche</h2><p>Renseignez les informations de l'activité informatique.</p></div><button type="button" id="closeForm" class="close-btn" aria-label="Fermer">&times;</button></div>
+      <form id="taskForm">
+        <div class="form-group full"><label for="taskName">Intitulé de la tâche *</label><input type="text" id="taskName" required maxlength="120" placeholder="Ex. : Déploiement WSUS"></div>
+        <div class="form-group full"><label for="taskDescription">Description</label><textarea id="taskDescription" maxlength="1000" placeholder="Décrire le travail à réaliser"></textarea></div>
+        <div class="form-group"><label for="taskBranch">Filiale *</label><select id="taskBranch" required><option value="">Sélectionner</option><option>ICF</option><option>IAM</option><option>KFT</option><option>Autre</option></select></div>
+        <div class="form-group"><label for="taskOwner">Responsable *</label><input type="text" id="taskOwner" required maxlength="100" placeholder="Nom du responsable"></div>
+        <div class="form-group"><label for="taskStart">Date de début</label><input type="date" id="taskStart"></div>
+        <div class="form-group"><label for="taskDue">Date d'échéance</label><input type="date" id="taskDue"></div>
+        <div class="form-group"><label for="taskPriority">Priorité</label><select id="taskPriority"><option>Faible</option><option selected>Intermédiaire</option><option>Élevée</option><option>Critique</option></select></div>
+        <div class="form-group"><label for="taskStatus">Statut</label><select id="taskStatus"><option>En attente</option><option>En cours</option><option>Terminée</option><option>Suspendue</option></select></div>
+        <div class="form-group"><label for="taskProgress">Avancement (%)</label><input type="number" id="taskProgress" min="0" max="100" step="1" value="0"></div>
+        <div class="form-actions"><button type="button" id="cancelForm" class="btn-cancel">Annuler</button><button type="submit" id="saveTask" class="btn-primary">Enregistrer la tâche</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="progressModal" aria-hidden="true">
+    <div class="modal-content progress-dialog" role="dialog" aria-modal="true" aria-labelledby="progressTitle">
+      <div class="modal-header"><div><p class="eyebrow">SUIVI MANUEL</p><h2 id="progressTitle">Mettre à jour l'avancement</h2><p id="progressTaskName"></p></div><button type="button" id="closeProgress" class="close-btn" aria-label="Fermer">&times;</button></div>
+      <form id="progressForm"><input type="hidden" id="progressTaskId"><div class="form-group"><label for="progressValue">Avancement (%)</label><input type="number" id="progressValue" min="0" max="100" step="1" required><div class="progress-track large"><span id="progressPreview"></span></div><div class="progress-caption"><span>Progression manuelle</span><strong id="progressPreviewLabel">0%</strong></div></div><div class="form-group comment-field"><label for="progressComment">Commentaire de mise à jour</label><textarea id="progressComment" maxlength="500" placeholder="Décrire les travaux réalisés ou les prochaines étapes"></textarea></div><p class="form-hint">Le statut reste indépendant de l'avancement. Une tâche à 100 % sera marquée comme terminée après confirmation.</p><section class="update-history"><h3>Historique des mises à jour</h3><div id="taskUpdateHistory"></div></section><div class="form-actions"><button type="button" id="cancelProgress" class="btn-cancel">Annuler</button><button type="submit" class="btn-primary">Enregistrer la mise à jour</button></div></form>
+    </div>
+  </div>
+  <div class="modal" id="entityModal" aria-hidden="true"><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="entityModalTitle"><div class="modal-header"><div><p class="eyebrow">GESTION IT</p><h2 id="entityModalTitle">Nouvel élément</h2><p id="entityModalSubtitle">Complétez les champs.</p></div><button type="button" id="closeEntity" class="close-btn" aria-label="Fermer">&times;</button></div><form id="entityForm"><div id="entityFields" class="entity-fields"></div><div class="form-actions"><button type="button" id="cancelEntity" class="btn-cancel">Annuler</button><button type="submit" class="btn-primary">Enregistrer</button></div></form></div></div>
+  <script src="script.js"></script>
+</body>
+</html>
