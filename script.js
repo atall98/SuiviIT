@@ -39,16 +39,66 @@ let history = readStorage(HISTORY_KEY);
 const collections = Object.fromEntries(Object.entries(DATA_KEYS).map(([name, key]) => [name, readStorage(key)]));
 let activeCollection = null;
 let editingEntityId = null;
+let serverSnapshot = null;
+let serverSyncBusy = false;
+let serverHasPendingChanges = false;
+let saveQueue = Promise.resolve();
+
+function currentState() {
+  return { tasks, incidents: collections.incidents, projects: collections.projects, infrastructure: collections.infrastructure, history };
+}
+
+function setServerStatus(message, offline = false) {
+  const status = $("connectionStatus");
+  status.textContent = message;
+  status.classList.toggle("offline", offline);
+}
+
+async function apiRequest(method, body) {
+  const response = await fetch("api.php", {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store"
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || `Erreur HTTP ${response.status}`);
+  return result;
+}
+
+function cloneState(state) { return JSON.parse(JSON.stringify(state)); }
+
+function stateDiff(before, after) {
+  const operations = [];
+  for (const collection of ["tasks", "incidents", "projects", "infrastructure", "history"]) {
+    const previous = new Map((before?.[collection] || []).map((record) => [String(record.id), record]));
+    const current = new Map((after[collection] || []).map((record) => [String(record.id), record]));
+    for (const [id, record] of current) {
+      if (!previous.has(id) || JSON.stringify(previous.get(id)) !== JSON.stringify(record)) operations.push({ action: "upsert", collection, id, data: record });
+    }
+    for (const id of previous.keys()) if (!current.has(id)) operations.push({ action: "delete", collection, id });
+  }
+  return operations;
+}
 
 function saveData() {
-  try {
-    localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    Object.entries(DATA_KEYS).forEach(([name, key]) => localStorage.setItem(key, JSON.stringify(collections[name])));
-  } catch (error) {
-    console.error("Impossible d'enregistrer les données.", error);
-    alert("L'enregistrement local a échoué. Vérifiez l'espace disponible dans votre navigateur.");
-  }
+  if (!serverSnapshot) { serverHasPendingChanges = true; return Promise.resolve(); }
+  saveQueue = saveQueue.then(async () => {
+    const nextState = cloneState(currentState());
+    const operations = stateDiff(serverSnapshot, nextState);
+    if (operations.length) {
+      serverSyncBusy = true;
+      await apiRequest("POST", { operations });
+      serverSnapshot = nextState;
+    }
+    serverHasPendingChanges = false;
+    setServerStatus("Synchronisé avec le serveur");
+  }).catch((error) => {
+    serverHasPendingChanges = true;
+    setServerStatus("Serveur indisponible · synchronisation en attente", true);
+    console.error("Échec de la synchronisation avec la base de données.", error);
+  }).finally(() => { serverSyncBusy = false; });
+  return saveQueue;
 }
 
 function escapeHTML(value) {
@@ -448,5 +498,56 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-saveData();
+function installServerState(state) {
+  tasks = Array.isArray(state.tasks) ? state.tasks : [];
+  history = Array.isArray(state.history) ? state.history : [];
+  Object.keys(DATA_KEYS).forEach((key) => { collections[key] = Array.isArray(state[key]) ? state[key] : []; });
+  serverSnapshot = cloneState(currentState());
+  serverHasPendingChanges = false;
+  render();
+}
+
+let serverInitPromise = null;
+async function initializeServer() {
+  if (serverInitPromise) return serverInitPromise;
+  serverInitPromise = (async () => {
+    try {
+      let response = await apiRequest("GET");
+      if (response.empty) {
+        const legacyState = cloneState(currentState());
+        const hasLegacyData = Object.values(legacyState).some((records) => Array.isArray(records) && records.length > 0);
+        if (hasLegacyData) {
+          await apiRequest("POST", { bootstrap: true, state: legacyState });
+          response = await apiRequest("GET");
+        }
+      }
+      installServerState(response.state);
+      setServerStatus("Synchronisé avec le serveur");
+    } catch (error) {
+      setServerStatus("Serveur indisponible · données non partagées", true);
+      console.error("Impossible de joindre l’API SUIVI IT.", error);
+    } finally { serverInitPromise = null; }
+  })();
+  return serverInitPromise;
+}
+
+async function refreshFromServer() {
+  if (serverSyncBusy || serverInitPromise) return;
+  if (!serverSnapshot) { await initializeServer(); return; }
+  if (serverHasPendingChanges || stateDiff(serverSnapshot, currentState()).length) {
+    await saveData();
+    return;
+  }
+  if ([modal, progressModal, $("entityModal")].some((element) => element.classList.contains("show"))) return;
+  try {
+    const response = await apiRequest("GET");
+    if (stateDiff(serverSnapshot, response.state).length) installServerState(response.state);
+    setServerStatus("Synchronisé avec le serveur");
+  } catch (error) {
+    setServerStatus("Serveur indisponible · nouvelle tentative…", true);
+  }
+}
+
 render();
+initializeServer();
+window.setInterval(refreshFromServer, 5000);
