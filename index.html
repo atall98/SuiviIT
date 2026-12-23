@@ -47,7 +47,7 @@
         <div class="spreadsheet-filters">
           <label class="search-box"><span>⌕</span><input id="listTaskSearch" type="search" placeholder="Rechercher dans toutes les colonnes…" aria-label="Rechercher des tâches"></label>
           <select id="listTaskStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option></select>
-          <select id="listTaskBranch" aria-label="Filtrer par filiale"><option value="">Toutes les filiales</option><option>ICF</option><option>IAM</option><option>KFT</option><option>Autre</option></select>
+          <select id="listTaskBranch" aria-label="Filtrer par filiale"><option value="">Toutes les filiales</option><option>ICF</option><option>IAM</option><option>KFT</option><option>MMA</option></select>
           <select id="listTaskPriority" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>Faible</option><option>Intermédiaire</option><option>Élevée</option></select>
           <label class="overdue-filter"><input type="checkbox" id="listTaskOverdue"> En retard uniquement</label>
           <button type="button" class="filter-reset" id="resetListTaskFilters">Effacer les filtres</button>
@@ -96,7 +96,7 @@
       <form id="taskForm">
         <div class="form-group full"><label for="taskName">Intitulé de la tâche *</label><input type="text" id="taskName" required maxlength="120" placeholder="Ex. : Déploiement WSUS"></div>
         <div class="form-group full"><label for="taskDescription">Description</label><textarea id="taskDescription" maxlength="1000" placeholder="Décrire le travail à réaliser"></textarea></div>
-        <div class="form-group"><label for="taskBranch">Filiale *</label><select id="taskBranch" required><option value="">Sélectionner</option><option>ICF</option><option>IAM</option><option>KFT</option><option>Autre</option></select></div>
+        <div class="form-group"><label for="taskBranch">Filiale *</label><select id="taskBranch" required><option value="">Sélectionner</option><option>ICF</option><option>IAM</option><option>KFT</option><option>MMA</option></select></div>
         <div class="form-group"><label for="taskOwner">Responsable *</label><input type="text" id="taskOwner" required maxlength="100" placeholder="Nom du responsable"></div>
         <div class="form-group"><label for="taskStart">Date de début</label><input type="date" id="taskStart"></div>
         <div class="form-group"><label for="taskDue">Date d'échéance</label><input type="date" id="taskDue"></div>
