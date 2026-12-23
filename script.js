@@ -232,18 +232,18 @@ function renderFullHistory() {
 const entitySchemas = {
   incidents: { title: "incident", fields: [
     { key: "title", label: "Intitulé de l'incident", required: true, max: 120 }, { key: "description", label: "Description", type: "textarea", full: true },
-    { key: "branch", label: "Filiale", required: true, options: ["ICF", "IAM", "KFT", "MMA"] }, { key: "owner", label: "Responsable", required: true, max: 100 },
+    { key: "branch", label: "Filiale", required: true, options: ["ICF", "IAM", "KFT", "MMA", "DFA"] }, { key: "owner", label: "Responsable", required: true, max: 100 },
     { key: "priority", label: "Priorité", options: ["Faible", "Intermédiaire", "Élevée"] }, { key: "status", label: "Statut", options: ["Ouvert", "En cours", "Résolu", "Fermé"] }
   ] },
   projects: { title: "projet", fields: [
     { key: "title", label: "Nom du projet", required: true, max: 120 }, { key: "description", label: "Description", type: "textarea", full: true },
-    { key: "owner", label: "Responsable", required: true, max: 100 }, { key: "branch", label: "Filiale", options: ["ICF", "IAM", "KFT", "MMA"] },
+    { key: "owner", label: "Responsable", required: true, max: 100 }, { key: "branch", label: "Filiale", options: ["ICF", "IAM", "KFT", "MMA", "DFA"] },
     { key: "due", label: "Échéance", type: "date" }, { key: "status", label: "Statut", options: ["Planifié", "En cours", "En pause", "Terminé"] },
     { key: "progress", label: "Avancement (%)", type: "number", min: 0, max: 100 }
   ] },
   infrastructure: { title: "infrastructure", fields: [
     { key: "asset", label: "Nom de l'équipement ou service", required: true, max: 120 }, { key: "type", label: "Type", required: true, max: 80 },
-    { key: "branch", label: "Filiale", options: ["ICF", "IAM", "KFT", "MMA"] }, { key: "owner", label: "Responsable", max: 100 },
+    { key: "branch", label: "Filiale", options: ["ICF", "IAM", "KFT", "MMA", "DFA"] }, { key: "owner", label: "Responsable", max: 100 },
     { key: "status", label: "État", options: ["Opérationnel", "En maintenance", "Indisponible"] }, { key: "notes", label: "Notes", type: "textarea", full: true }
   ] }
 };
