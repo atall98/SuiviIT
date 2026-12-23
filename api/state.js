@@ -69,6 +69,26 @@ export default {
             cacheControlMaxAge: 60,
             ...(etag ? { ifMatch: etag } : {})
           });
+          if (body.bootstrap !== true) {
+            const { state: verifiedState } = await readState();
+            const persisted = (body.operations || []).every((operation) => {
+              if (!operation || !COLLECTIONS.includes(operation.collection) || !operation.id) return true;
+              const id = String(operation.id).slice(0, 120);
+              const record = verifiedState[operation.collection].find((item) => String(item.id) === id);
+              if (operation.action === "delete") return !record;
+              if (operation.action === "upsert" && operation.data && typeof operation.data === "object") {
+                return JSON.stringify(record) === JSON.stringify({ ...operation.data, id });
+              }
+              return true;
+            });
+            if (!persisted) {
+              if (attempt === 7) return response(409, { error: "La modification n’a pas été confirmée. Réessayez." });
+              const backoff = Math.min(1000, 50 * (2 ** attempt)) + Math.random() * 100;
+              await new Promise((resolve) => setTimeout(resolve, backoff));
+              continue;
+            }
+          }
+          console.info("SUIVI IT write verified", { operations: body.operations?.length || 0, attempt: attempt + 1 });
           return response(200, { ok: true });
         } catch (error) {
           if (!isConflict(error)) throw error;
