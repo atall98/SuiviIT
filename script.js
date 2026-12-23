@@ -90,7 +90,7 @@ function stateDiff(before, after) {
 }
 
 function saveData() {
-  if (!serverSnapshot) { serverHasPendingChanges = true; return Promise.resolve(); }
+  if (!serverSnapshot) { serverHasPendingChanges = true; return Promise.resolve(false); }
   saveQueue = saveQueue.then(async () => {
     const nextState = cloneState(currentState());
     const operations = stateDiff(serverSnapshot, nextState);
@@ -101,10 +101,12 @@ function saveData() {
     }
     serverHasPendingChanges = false;
     setServerStatus("Synchronisé avec le serveur");
+    return true;
   }).catch((error) => {
     serverHasPendingChanges = true;
     setServerStatus("Serveur indisponible · synchronisation en attente", true);
     console.error("Échec de la synchronisation avec la base de données.", error);
+    return false;
   }).finally(() => { serverSyncBusy = false; });
   return saveQueue;
 }
@@ -523,7 +525,7 @@ taskForm.addEventListener("submit", (event) => {
   saveData(); render(); hideModal(modal); resetTaskForm();
 });
 
-$("progressForm").addEventListener("submit", (event) => {
+$('progressForm').addEventListener('submit', async (event) => {
   event.preventDefault();
   const task = tasks.find((item) => String(item.id) === String($("progressTaskId").value));
   if (!task) return;
@@ -539,7 +541,9 @@ $("progressForm").addEventListener("submit", (event) => {
   task.updates.unshift(update);
   const detail = `${previousValue}% → ${value}%${comment ? ` — ${comment}` : ""}`;
   logActivity("progress", task, detail);
-  saveData(); render(); hideModal(progressModal);
+  const saved = await saveData();
+  render();
+  if (saved) hideModal(progressModal);
 });
 
 [modal, progressModal].forEach((overlay) => overlay.addEventListener("click", (event) => {
