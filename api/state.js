@@ -35,7 +35,7 @@ export default {
       const rawBody = await request.text();
       if (rawBody.length > 5_000_000) return response(413, { error: "Requête trop volumineuse." });
       const body = JSON.parse(rawBody);
-      for (let attempt = 0; attempt < 5; attempt += 1) {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
         const { state, etag } = await readState();
         if (body.bootstrap === true) {
           const isEmpty = COLLECTIONS.every((name) => state[name].length === 0);
@@ -71,7 +71,10 @@ export default {
           });
           return response(200, { ok: true });
         } catch (error) {
-          if (!isConflict(error) || attempt === 4) throw error;
+          if (!isConflict(error)) throw error;
+          if (attempt === 7) return response(409, { error: "Conflit de synchronisation. Réessayez." });
+          const backoff = Math.min(1000, 50 * (2 ** attempt)) + Math.random() * 100;
+          await new Promise((resolve) => setTimeout(resolve, backoff));
         }
       }
       return response(409, { error: "Conflit de synchronisation. Réessayez." });
