@@ -2,8 +2,10 @@
 
 const TASKS_KEY = "suiviIT_tasks";
 const HISTORY_KEY = "suiviIT_history";
+const API_ENDPOINT = (location.hostname === "localhost" || location.hostname.endsWith(".local") || /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)) ? "api.php" : "/api/state";
 const DATA_KEYS = { incidents: "suiviIT_incidents", projects: "suiviIT_projects", infrastructure: "suiviIT_infrastructure" };
-const STATUSES = ["En attente", "En cours", "Terminée", "Suspendue"];
+const STATUSES = ["En attente", "En cours", "Terminée"];
+const PRIORITIES = ["Faible", "Intermédiaire", "Élevée"];
 const $ = (id) => document.getElementById(id);
 const modal = $("taskModal");
 const progressModal = $("progressModal");
@@ -28,7 +30,7 @@ let tasks = readStorage(TASKS_KEY).map((task, index) => ({
   owner: task.owner || "Non attribué",
   start: task.start || "",
   due: task.due || "",
-  priority: task.priority || "Intermédiaire",
+  priority: PRIORITIES.includes(task.priority) ? task.priority : "Intermédiaire",
   status: STATUSES.includes(task.status) ? task.status : "En attente",
   progress: Math.max(0, Math.min(100, Number(task.progress) || 0)),
   createdAt: task.createdAt || new Date().toISOString(),
@@ -37,12 +39,18 @@ let tasks = readStorage(TASKS_KEY).map((task, index) => ({
 }));
 let history = readStorage(HISTORY_KEY);
 const collections = Object.fromEntries(Object.entries(DATA_KEYS).map(([name, key]) => [name, readStorage(key)]));
+collections.incidents = collections.incidents.map((incident) => ({
+  ...incident,
+  priority: PRIORITIES.includes(incident.priority) ? incident.priority : "Intermédiaire"
+}));
 let activeCollection = null;
 let editingEntityId = null;
 let serverSnapshot = null;
 let serverSyncBusy = false;
 let serverHasPendingChanges = false;
 let saveQueue = Promise.resolve();
+let listSortKey = "due";
+let listSortDirection = "asc";
 
 function currentState() {
   return { tasks, incidents: collections.incidents, projects: collections.projects, infrastructure: collections.infrastructure, history };
@@ -55,7 +63,7 @@ function setServerStatus(message, offline = false) {
 }
 
 async function apiRequest(method, body) {
-  const response = await fetch("api.php", {
+  const response = await fetch(API_ENDPOINT, {
     method,
     headers: body ? { "Content-Type": "application/json" } : {},
     body: body ? JSON.stringify(body) : undefined,
@@ -123,7 +131,7 @@ function isOverdue(task) {
 }
 
 function statusClass(status) {
-  return ({ "En attente": "badge-waiting", "En cours": "badge-progress", "Terminée": "badge-done", "Suspendue": "badge-suspended" })[status] || "badge-waiting";
+  return ({ "En attente": "badge-waiting", "En cours": "badge-progress", "Terminée": "badge-done" })[status] || "badge-waiting";
 }
 
 function renderTasks() {
@@ -150,13 +158,50 @@ function renderTasks() {
   renderStats();
 }
 
+function getFilteredTasks() {
+  const query = $("listTaskSearch").value.trim().toLocaleLowerCase("fr");
+  const status = $("listTaskStatus").value;
+  const branch = $("listTaskBranch").value;
+  const priority = $("listTaskPriority").value;
+  const overdueOnly = $("listTaskOverdue").checked;
+  const filtered = tasks.filter((task) => {
+    const text = [task.id, task.name, task.description, task.branch, task.owner, task.start, task.due, task.priority, task.status, task.progress].join(" ").toLocaleLowerCase("fr");
+    return (!query || text.includes(query)) && (!status || task.status === status) && (!branch || task.branch === branch) && (!priority || task.priority === priority) && (!overdueOnly || isOverdue(task));
+  });
+  const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+  filtered.sort((a, b) => {
+    const av = a[listSortKey] ?? "";
+    const bv = b[listSortKey] ?? "";
+    const comparison = typeof av === "number" && typeof bv === "number" ? av - bv : collator.compare(String(av), String(bv));
+    return comparison * (listSortDirection === "asc" ? 1 : -1);
+  });
+  return filtered;
+}
+
+function renderListTasks() {
+  const filtered = getFilteredTasks();
+  $("listTaskResultCount").textContent = `${filtered.length} ${filtered.length === 1 ? "tâche" : "tâches"}${filtered.length !== tasks.length ? ` sur ${tasks.length}` : ""}`;
+  document.querySelectorAll("[data-sort]").forEach((button) => {
+    const active = button.dataset.sort === listSortKey;
+    button.classList.toggle("sorted", active);
+    button.querySelector("span").textContent = active ? (listSortDirection === "asc" ? "↑" : "↓") : "↕";
+    button.setAttribute("aria-label", `Trier par ${button.textContent.trim()}`);
+  });
+  $("listTaskTable").innerHTML = filtered.length ? filtered.map((task) => `<tr data-task-id="${escapeHTML(task.id)}" tabindex="0" title="Cliquer pour modifier cette tâche">
+    <td class="sheet-id">${escapeHTML(task.id)}</td><td class="sheet-title">${escapeHTML(task.name)}</td><td class="sheet-description">${escapeHTML(task.description || "—")}</td>
+    <td>${escapeHTML(task.branch)}</td><td>${escapeHTML(task.owner)}</td><td>${localDate(task.start)}</td><td class="${isOverdue(task) ? "due-date late" : ""}">${localDate(task.due)}${isOverdue(task) ? " · Retard" : ""}</td>
+    <td>${escapeHTML(task.priority)}</td><td><span class="badge ${statusClass(task.status)}">${escapeHTML(task.status)}</span></td>
+    <td class="progress-cell"><div class="progress-track"><span style="width:${task.progress}%"></span></div><div class="progress-caption"><span>Avancement</span><strong>${task.progress}%</strong></div></td>
+    <td>${localDate(task.createdAt?.slice(0, 10))}</td><td>${localDate(task.updatedAt?.slice(0, 10))}</td>
+  </tr>`).join("") : `<tr><td colspan="12" class="empty-state">${tasks.length ? "Aucune tâche ne correspond aux filtres." : "Aucune tâche enregistrée."}</td></tr>`;
+}
+
 function renderStats() {
   const countStatus = (status) => tasks.filter((task) => task.status === status).length;
   $("totalTasks").textContent = tasks.length;
   $("waitingTasks").textContent = countStatus("En attente");
   $("progressTasks").textContent = countStatus("En cours");
   $("doneTasks").textContent = countStatus("Terminée");
-  $("suspendedTasks").textContent = countStatus("Suspendue");
   $("overdueTasks").textContent = tasks.filter(isOverdue).length;
   const average = tasks.length ? Math.round(tasks.reduce((sum, task) => sum + task.progress, 0) / tasks.length) : 0;
   $("averageProgress").textContent = `${average}%`;
@@ -188,7 +233,7 @@ const entitySchemas = {
   incidents: { title: "incident", fields: [
     { key: "title", label: "Intitulé de l'incident", required: true, max: 120 }, { key: "description", label: "Description", type: "textarea", full: true },
     { key: "branch", label: "Filiale", required: true, options: ["ICF", "IAM", "KFT", "Autre"] }, { key: "owner", label: "Responsable", required: true, max: 100 },
-    { key: "priority", label: "Priorité", options: ["Faible", "Intermédiaire", "Élevée", "Critique"] }, { key: "status", label: "Statut", options: ["Ouvert", "En cours", "Résolu", "Fermé"] }
+    { key: "priority", label: "Priorité", options: ["Faible", "Intermédiaire", "Élevée"] }, { key: "status", label: "Statut", options: ["Ouvert", "En cours", "Résolu", "Fermé"] }
   ] },
   projects: { title: "projet", fields: [
     { key: "title", label: "Nom du projet", required: true, max: 120 }, { key: "description", label: "Description", type: "textarea", full: true },
@@ -214,7 +259,7 @@ function renderCollection(kind) {
   const empty = `<tr><td colspan="7" class="empty-state">${all.length ? "Aucun résultat pour ces filtres." : `Aucun ${entitySchemas[kind].title} enregistré.`}</td></tr>`;
   const actions = (item) => `<td><div class="action-group"><button class="action-btn" data-entity-action="edit" data-kind="${kind}" data-id="${escapeHTML(item.id)}">Modifier</button><button class="action-btn delete" data-entity-action="delete" data-kind="${kind}" data-id="${escapeHTML(item.id)}">Supprimer</button></div></td>`;
   $(targetId).innerHTML = visible.length ? visible.map((item) => {
-    if (kind === "incidents") return `<tr><td><strong>${escapeHTML(item.title)}</strong><div class="description-preview">${escapeHTML(item.description || "")}</div></td><td>${escapeHTML(item.branch)}</td><td><span class="badge ${item.priority === "Critique" || item.priority === "Élevée" ? "badge-suspended" : "badge-waiting"}">${escapeHTML(item.priority)}</span></td><td>${escapeHTML(item.owner)}</td><td>${localDate(item.createdAt?.slice(0, 10))}</td><td><span class="badge ${item.status === "Résolu" || item.status === "Fermé" ? "badge-done" : "badge-progress"}">${escapeHTML(item.status)}</span></td>${actions(item)}</tr>`;
+    if (kind === "incidents") return `<tr><td><strong>${escapeHTML(item.title)}</strong><div class="description-preview">${escapeHTML(item.description || "")}</div></td><td>${escapeHTML(item.branch)}</td><td><span class="badge ${item.priority === "Élevée" ? "badge-suspended" : "badge-waiting"}">${escapeHTML(item.priority)}</span></td><td>${escapeHTML(item.owner)}</td><td>${localDate(item.createdAt?.slice(0, 10))}</td><td><span class="badge ${item.status === "Résolu" || item.status === "Fermé" ? "badge-done" : "badge-progress"}">${escapeHTML(item.status)}</span></td>${actions(item)}</tr>`;
     if (kind === "projects") return `<tr><td><strong>${escapeHTML(item.title)}</strong><div class="description-preview">${escapeHTML(item.description || "")}</div></td><td>${escapeHTML(item.owner)}</td><td>${localDate(item.due)}</td><td><span class="badge ${item.status === "Terminé" ? "badge-done" : "badge-progress"}">${escapeHTML(item.status)}</span></td><td class="progress-cell"><div class="progress-track"><span style="width:${item.progress || 0}%"></span></div><div class="progress-caption"><span>Avancement</span><strong>${item.progress || 0}%</strong></div></td>${actions(item)}</tr>`;
     return `<tr><td><strong>${escapeHTML(item.asset)}</strong><div class="description-preview">${escapeHTML(item.notes || "")}</div></td><td>${escapeHTML(item.type)}</td><td>${escapeHTML(item.branch)}</td><td>${escapeHTML(item.owner || "—")}</td><td><span class="badge ${item.status === "Opérationnel" ? "badge-done" : item.status === "Indisponible" ? "badge-suspended" : "badge-progress"}">${escapeHTML(item.status)}</span></td>${actions(item)}</tr>`;
   }).join("") : empty;
@@ -232,7 +277,7 @@ function renderReports() {
 }
 
 function render() {
-  renderTasks(); renderHistory(); renderFullHistory();
+  renderTasks(); renderListTasks(); renderHistory(); renderFullHistory();
   Object.keys(DATA_KEYS).forEach(renderCollection);
   renderReports();
 }
@@ -298,6 +343,29 @@ $("cancelProgress").addEventListener("click", () => hideModal(progressModal));
 $("searchTasks").addEventListener("input", renderTasks);
 $("filterStatus").addEventListener("change", renderTasks);
 $("progressValue").addEventListener("input", updateProgressPreview);
+["listTaskSearch", "listTaskStatus", "listTaskBranch", "listTaskPriority", "listTaskOverdue"].forEach((id) => {
+  $(id).addEventListener(id === "listTaskSearch" ? "input" : "change", renderListTasks);
+});
+$("resetListTaskFilters").addEventListener("click", () => {
+  $("listTaskSearch").value = ""; $("listTaskStatus").value = ""; $("listTaskBranch").value = "";
+  $("listTaskPriority").value = ""; $("listTaskOverdue").checked = false; renderListTasks();
+});
+$("listTaskTable").addEventListener("click", (event) => {
+  const row = event.target.closest("tr[data-task-id]");
+  if (row) openEditTask(row.dataset.taskId);
+});
+$("listTaskTable").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const row = event.target.closest("tr[data-task-id]");
+  if (!row) return;
+  event.preventDefault();
+  openEditTask(row.dataset.taskId);
+});
+document.querySelectorAll("[data-sort]").forEach((button) => button.addEventListener("click", () => {
+  if (listSortKey === button.dataset.sort) listSortDirection = listSortDirection === "asc" ? "desc" : "asc";
+  else { listSortKey = button.dataset.sort; listSortDirection = "asc"; }
+  renderListTasks();
+}));
 
 function switchView(view) {
   const dashboardVisible = view === "dashboard";
@@ -397,23 +465,11 @@ $("exportCsv").addEventListener("click", () => {
   const rows = tasks.map((task) => [task.id, task.name, task.description, task.branch, task.owner, task.start, task.due, task.priority, task.status, `${task.progress}%`, task.createdAt, task.updatedAt]);
   downloadFile("suivi-it-taches.csv", `\uFEFF${[headers, ...rows].map((row) => row.map(cell).join(";")).join("\r\n")}`, "text/csv;charset=utf-8");
 });
-$("exportJson").addEventListener("click", () => {
-  const backup = { app: "SUIVI IT", version: 1, exportedAt: new Date().toISOString(), tasks, incidents: collections.incidents, projects: collections.projects, infrastructure: collections.infrastructure, history };
-  downloadFile("suivi-it-sauvegarde.json", JSON.stringify(backup, null, 2), "application/json;charset=utf-8");
-});
-$("importJson").addEventListener("change", async (event) => {
-  const file = event.target.files?.[0]; if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (!data || !Array.isArray(data.tasks) || !Array.isArray(data.history)) throw new Error("Format de sauvegarde invalide.");
-    for (const key of ["incidents", "projects", "infrastructure"]) if (data[key] !== undefined && !Array.isArray(data[key])) throw new Error(`La liste ${key} est invalide.`);
-    if (!confirm("Restaurer cette sauvegarde remplacera les données actuellement enregistrées sur ce navigateur. Continuer ?")) return;
-    tasks = data.tasks;
-    history = data.history;
-    Object.keys(DATA_KEYS).forEach((key) => { collections[key] = data[key] || []; });
-    saveData(); render(); alert("Sauvegarde restaurée avec succès.");
-  } catch (error) { alert(`Impossible de restaurer cette sauvegarde : ${error.message}`); }
-  finally { event.target.value = ""; }
+$("exportFilteredTasks").addEventListener("click", () => {
+  const headers = ["Identifiant", "Intitulé", "Description", "Filiale", "Responsable", "Date de début", "Échéance", "Priorité", "Statut", "Avancement", "Créée le", "Modifiée le"];
+  const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const rows = getFilteredTasks().map((task) => [task.id, task.name, task.description, task.branch, task.owner, task.start, task.due, task.priority, task.status, `${task.progress}%`, task.createdAt, task.updatedAt]);
+  downloadFile("suivi-it-liste-taches.csv", `\uFEFF${[headers, ...rows].map((row) => row.map(cell).join(";")).join("\r\n")}`, "text/csv;charset=utf-8");
 });
 
 document.addEventListener("click", (event) => {
@@ -550,4 +606,4 @@ async function refreshFromServer() {
 
 render();
 initializeServer();
-window.setInterval(refreshFromServer, 5000);
+window.setInterval(refreshFromServer, API_ENDPOINT === "api.php" ? 5000 : 30000);

@@ -21,4 +21,4 @@ L’application ne demande pas de compte utilisateur. Toute personne pouvant ouv
 
 La base SQLite est partagée par les utilisateurs qui accèdent au même serveur. Les navigateurs interrogent l’API toutes les cinq secondes pour afficher les changements récents. Le navigateur ne sert plus de stockage partagé; l’ancien `localStorage` est importé automatiquement si la base du serveur est vide.
 
-Une sauvegarde JSON complète et l’export CSV des tâches restent disponibles dans la page Rapports.
+L’export CSV des tâches est disponible dans la page Rapports.

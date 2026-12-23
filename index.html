@@ -14,6 +14,7 @@
     <nav aria-label="Navigation principale">
       <a href="#dashboard" class="active" data-view="dashboard">▦ Tableau de bord</a>
       <a href="#tasks" data-view="dashboard">☷ Gestion des tâches</a>
+      <a href="#list-tasks" data-view="list-tasks">▤ Liste des tâches</a>
       <a href="#incidents" data-view="incidents">◉ Incidents IT</a>
       <a href="#projects" data-view="projects">◇ Projets IT</a>
       <a href="#infrastructure" data-view="infrastructure">▤ Infrastructures</a>
@@ -32,14 +33,29 @@
         <article class="stat-card"><span class="stat-icon">◷</span><p>En attente</p><h2 id="waitingTasks">0</h2></article>
         <article class="stat-card"><span class="stat-icon">↗</span><p>En cours</p><h2 id="progressTasks">0</h2></article>
         <article class="stat-card"><span class="stat-icon">✓</span><p>Terminées</p><h2 id="doneTasks">0</h2></article>
-        <article class="stat-card"><span class="stat-icon">Ⅱ</span><p>Suspendues</p><h2 id="suspendedTasks">0</h2></article>
         <article class="stat-card"><span class="stat-icon overdue-icon">!</span><p>En retard</p><h2 id="overdueTasks">0</h2></article>
         <article class="stat-card average-card"><span class="stat-icon">%</span><p>Avancement moyen</p><h2 id="averageProgress">0%</h2></article>
       </div>
 
       <section class="task-section" id="tasks">
-        <div class="section-header"><div><h2>Suivi des tâches</h2><p>Ajoutez, attribuez et suivez les activités informatiques.</p></div><div class="filters"><label class="search-box"><span>⌕</span><input id="searchTasks" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche"></label><select id="filterStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option><option>Suspendue</option></select></div></div>
+        <div class="section-header"><div><h2>Suivi des tâches</h2><p>Ajoutez, attribuez et suivez les activités informatiques.</p></div><div class="filters"><label class="search-box"><span>⌕</span><input id="searchTasks" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche"></label><select id="filterStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option></select></div></div>
         <div class="table-container"><table><thead><tr><th>TÂCHE</th><th>FILIALE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>STATUT</th><th>AVANCEMENT</th><th>ACTIONS</th></tr></thead><tbody id="taskTable"></tbody></table></div>
+      </section>
+
+      <section class="module-view spreadsheet-view" id="view-list-tasks" hidden>
+        <div class="page-title"><div><p class="eyebrow">VUE TABLEUR</p><h1>Liste des tâches</h1><p>Consultez, filtrez et triez toutes les tâches dans un tableau détaillé.</p></div><button class="btn-secondary" id="exportFilteredTasks">Exporter la liste filtrée CSV</button></div>
+        <div class="spreadsheet-filters">
+          <label class="search-box"><span>⌕</span><input id="listTaskSearch" type="search" placeholder="Rechercher dans toutes les colonnes…" aria-label="Rechercher des tâches"></label>
+          <select id="listTaskStatus" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option></select>
+          <select id="listTaskBranch" aria-label="Filtrer par filiale"><option value="">Toutes les filiales</option><option>ICF</option><option>IAM</option><option>KFT</option><option>Autre</option></select>
+          <select id="listTaskPriority" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>Faible</option><option>Intermédiaire</option><option>Élevée</option></select>
+          <label class="overdue-filter"><input type="checkbox" id="listTaskOverdue"> En retard uniquement</label>
+          <button type="button" class="filter-reset" id="resetListTaskFilters">Effacer les filtres</button>
+        </div>
+        <p class="list-result-count" id="listTaskResultCount">0 tâche</p>
+        <div class="table-container spreadsheet-container"><table class="spreadsheet-table"><thead><tr>
+          <th><button data-sort="id">IDENTIFIANT <span></span></button></th><th><button data-sort="name">INTITULÉ <span></span></button></th><th>DESCRIPTION</th><th><button data-sort="branch">FILIALE <span></span></button></th><th><button data-sort="owner">RESPONSABLE <span></span></button></th><th><button data-sort="start">DÉBUT <span></span></button></th><th><button data-sort="due">ÉCHÉANCE <span></span></button></th><th><button data-sort="priority">PRIORITÉ <span></span></button></th><th><button data-sort="status">STATUT <span></span></button></th><th><button data-sort="progress">AVANCEMENT <span></span></button></th><th><button data-sort="createdAt">CRÉÉE LE <span></span></button></th><th><button data-sort="updatedAt">MODIFIÉE LE <span></span></button></th>
+        </tr></thead><tbody id="listTaskTable"></tbody></table></div>
       </section>
 
       <section class="activity-section" id="activity"><div class="section-header"><div><h2>Dernières activités</h2><p>Historique des changements apportés aux tâches.</p></div><span class="activity-count" id="activityCount">0 événement</span></div><div id="activityList" class="activity-list"></div></section>
@@ -65,7 +81,7 @@
       </section>
       <section class="module-view" id="view-reports" hidden>
         <div class="page-title"><div><p class="eyebrow">ANALYSE ET SAUVEGARDE</p><h1>Rapports</h1><p>Statistiques, retards, tâches terminées et sauvegardes.</p></div></div>
-        <div class="report-actions"><button class="btn-primary" id="exportCsv">Exporter les tâches CSV</button><button class="btn-secondary" id="exportJson">Sauvegarder en JSON</button><label class="btn-secondary file-button">Restaurer JSON<input type="file" id="importJson" accept="application/json,.json" hidden></label></div>
+        <div class="report-actions"><button class="btn-primary" id="exportCsv">Exporter les tâches CSV</button></div>
         <div class="report-grid"><article class="report-card"><h2>Répartition des tâches</h2><div id="taskChart" class="bar-chart"></div></article><article class="report-card"><h2>Statistiques</h2><div id="reportStats" class="report-stats"></div></article></div>
         <div class="report-card report-table-card"><h2>Tâches en retard</h2><div class="table-container"><table><thead><tr><th>TÂCHE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>AVANCEMENT</th></tr></thead><tbody id="overdueTable"></tbody></table></div></div>
         <div class="report-card report-table-card"><h2>Tâches terminées</h2><div class="table-container"><table><thead><tr><th>TÂCHE</th><th>RESPONSABLE</th><th>ÉCHÉANCE</th><th>MODIFIÉE LE</th></tr></thead><tbody id="completedTable"></tbody></table></div></div>
@@ -84,8 +100,8 @@
         <div class="form-group"><label for="taskOwner">Responsable *</label><input type="text" id="taskOwner" required maxlength="100" placeholder="Nom du responsable"></div>
         <div class="form-group"><label for="taskStart">Date de début</label><input type="date" id="taskStart"></div>
         <div class="form-group"><label for="taskDue">Date d'échéance</label><input type="date" id="taskDue"></div>
-        <div class="form-group"><label for="taskPriority">Priorité</label><select id="taskPriority"><option>Faible</option><option selected>Intermédiaire</option><option>Élevée</option><option>Critique</option></select></div>
-        <div class="form-group"><label for="taskStatus">Statut</label><select id="taskStatus"><option>En attente</option><option>En cours</option><option>Terminée</option><option>Suspendue</option></select></div>
+        <div class="form-group"><label for="taskPriority">Priorité</label><select id="taskPriority"><option>Faible</option><option selected>Intermédiaire</option><option>Élevée</option></select></div>
+        <div class="form-group"><label for="taskStatus">Statut</label><select id="taskStatus"><option>En attente</option><option>En cours</option><option>Terminée</option></select></div>
         <div class="form-group"><label for="taskProgress">Avancement (%)</label><input type="number" id="taskProgress" min="0" max="100" step="1" value="0"></div>
         <div class="form-actions"><button type="button" id="cancelForm" class="btn-cancel">Annuler</button><button type="submit" id="saveTask" class="btn-primary">Enregistrer la tâche</button></div>
       </form>
