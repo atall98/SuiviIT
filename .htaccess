@@ -1,0 +1,4 @@
+SetEnv MYSQL_HOST 127.0.0.1
+SetEnv MYSQL_DATABASE suivi_it
+SetEnv MYSQL_USER root
+SetEnv MYSQL_PASSWORD ""

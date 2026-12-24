@@ -1,24 +1,31 @@
 # SUIVI IT
 
-Application de suivi des tâches, incidents, projets et infrastructures. Les données sont partagées par l’API PHP et la base SQLite du serveur.
+Application de suivi des tâches, incidents, projets et infrastructures. Les pages sont rendues par PHP et les données sont enregistrées directement dans MySQL avec PDO. Le navigateur ne communique avec aucune API JSON.
 
-## Déploiement local avec XAMPP
+## Démarrage local avec XAMPP
 
-1. Copier le contenu du projet dans `C:\xampp\htdocs\SUIVI_IT`.
-2. Démarrer Apache depuis le panneau de contrôle XAMPP.
-3. Ouvrir `http://localhost/SUIVI_IT/`.
-4. Vérifier que PHP dispose de PDO SQLite (`pdo_sqlite`) et qu’Apache peut écrire dans le dossier `data`.
+1. Démarrer Apache et MySQL depuis le panneau XAMPP.
+2. Dans phpMyAdmin, exécuter `schema.sql` pour créer la base `suivi_it` et la table `records`.
+3. Vérifier `config.php`. Par défaut, le projet utilise MySQL sur `127.0.0.1:3306`, base `suivi_it`, utilisateur `root` sans mot de passe.
+4. Copier le projet dans `C:\xampp\htdocs\SUIVI_IT` et ouvrir `http://localhost/SUIVI_IT/`.
+5. Vérifier que PHP active `pdo_mysql`.
 
-La base est créée automatiquement dans `data/suivi_it.sqlite` au premier appel de l’API. Le fichier `data/.htaccess` bloque son accès direct depuis le web. Conserver et sauvegarder ce fichier de base pour préserver les données.
+Les formulaires envoient des requêtes POST classiques à `index.php`. PHP écrit chaque changement dans une transaction MySQL puis recharge la page.
 
-## Accès partagé
+## Migration depuis la base SQLite locale
 
-Les utilisateurs doivent ouvrir la même adresse hébergée par le serveur. Pour un accès depuis d’autres postes, Apache doit être joignable sur le réseau ou le projet doit être hébergé sur un serveur accessible. Un lien vers `localhost` n’est accessible que depuis l’ordinateur qui exécute XAMPP.
+La base existante `data/suivi_it.sqlite` est conservée. Après avoir créé la base MySQL et configuré `config.php`, lancer depuis un terminal PHP avec les extensions `pdo_mysql` et `pdo_sqlite` :
 
-L’application ne demande pas de compte utilisateur. Toute personne pouvant ouvrir la page peut créer, modifier et supprimer les données. Ne pas exposer ce service publiquement sans ajouter une restriction d’accès adaptée.
+```powershell
+php migrate_sqlite_to_mysql.php
+```
 
-## Stockage
+Le script copie les tâches, incidents, projets, infrastructures et l’historique. Il peut être relancé sans créer de doublons.
 
-La base SQLite est partagée par les utilisateurs qui accèdent au même serveur. Les navigateurs interrogent l’API toutes les cinq secondes pour afficher les changements récents. Le navigateur ne sert plus de stockage partagé; l’ancien `localStorage` est importé automatiquement si la base du serveur est vide.
+## Configuration MySQL
 
-L’export CSV des tâches est disponible dans la page Rapports.
+`config.php` lit les variables d’environnement `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` et `MYSQL_PASSWORD`. Les valeurs par défaut conviennent à une installation XAMPP locale. Pour un serveur partagé, définir les variables dans la configuration PHP de l’hébergeur et ne pas enregistrer le mot de passe dans Git.
+
+## Sauvegarde et accès
+
+Les données sont partagées par tous les utilisateurs qui accèdent à cette instance PHP/MySQL. Toute personne pouvant ouvrir le site peut actuellement créer, modifier et supprimer les données; ajouter une authentification avant de l’exposer publiquement. Sauvegarder la base MySQL régulièrement.
