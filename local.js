@@ -95,6 +95,12 @@ function openEntity(kind, record = null) {
     control.name = field.key;
     control.id = `entity-${field.key}`;
     if (field.options) {
+      if (field.required && record?.[field.key] === undefined) {
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Sélectionner";
+        control.append(placeholder);
+      }
       for (const optionText of field.options) {
         const option = document.createElement("option");
         option.value = optionText; option.textContent = optionText; control.append(option);
@@ -105,6 +111,7 @@ function openEntity(kind, record = null) {
     if (field.max) control.maxLength = field.max;
     if (field.min !== undefined) control.min = field.min;
     if (field.max !== undefined && field.type === "number") control.max = field.max;
+    if (field.default !== undefined) control.value = field.default;
     if (record?.[field.key] !== undefined) control.value = record[field.key];
     label.htmlFor = control.id;
     group.append(label, control);

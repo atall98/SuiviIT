@@ -21,7 +21,7 @@ $entitySchemas = [
         ['key' => 'branch', 'label' => 'Filiale', 'options' => ['ICF', 'IAM', 'KFT', 'MMA', 'DFA']],
         ['key' => 'due', 'label' => 'Échéance', 'type' => 'date'],
         ['key' => 'status', 'label' => 'Statut', 'options' => ['Planifié', 'En cours', 'En pause', 'Terminé']],
-        ['key' => 'progress', 'label' => 'Avancement (%)', 'type' => 'number', 'min' => 0, 'max' => 100],
+        ['key' => 'progress', 'label' => 'Avancement (%)', 'type' => 'number', 'required' => true, 'min' => 0, 'max' => 100, 'default' => 0],
     ]],
     'infrastructure' => ['title' => 'infrastructure', 'fields' => [
         ['key' => 'asset', 'label' => 'Nom de l’équipement ou service', 'required' => true, 'max' => 120],
@@ -124,6 +124,7 @@ try {
                         if (!$date || $date->format('Y-m-d') !== $value) throw new RuntimeException('La date de ' . $field['label'] . ' est invalide.');
                     }
                     if (($field['type'] ?? '') === 'number') {
+                        if ($value === '' && isset($field['default'])) $value = (string)$field['default'];
                         if ($value === '' || !is_numeric($value)) throw new RuntimeException($field['label'] . ' doit être un nombre.');
                         $value = max((int)($field['min'] ?? PHP_INT_MIN), min((int)($field['max'] ?? PHP_INT_MAX), (int)$value));
                     }
@@ -144,6 +145,10 @@ try {
             redirectView((string)($_POST['return_view'] ?? 'dashboard'));
         } catch (Throwable $error) {
             if ($db->inTransaction()) $db->rollBack();
+            if ($error instanceof RuntimeException && !($error instanceof PDOException)) {
+                $_SESSION['flash_error'] = $error->getMessage();
+                redirectView((string)($_POST['return_view'] ?? 'dashboard'));
+            }
             throw $error;
         }
     }
@@ -180,6 +185,8 @@ try {
 
 $flash = $_SESSION['flash'] ?? '';
 unset($_SESSION['flash']);
+$flashError = $_SESSION['flash_error'] ?? '';
+unset($_SESSION['flash_error']);
 $average = count($tasks ?? []) ? (int)round(array_sum(array_map(static fn(array $t): int => (int)($t['progress'] ?? 0), $tasks)) / count($tasks)) : 0;
 $entityJson = json_encode($entitySchemas, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
 ?><!DOCTYPE html>
@@ -190,8 +197,9 @@ $entityJson = json_encode($entitySchemas, JSON_UNESCAPED_UNICODE | JSON_UNESCAPE
 <aside class="sidebar"><div class="logo"><span>IT</span><div><h2>SUIVI IT</h2><small>IT MANAGEMENT</small></div></div><p class="menu-title">MENU PRINCIPAL</p><nav aria-label="Navigation principale">
   <a href="#dashboard" data-view="dashboard">▦ Tableau de bord</a><a href="#tasks" data-view="dashboard">☷ Gestion des tâches</a><a href="#list-tasks" data-view="list-tasks">▤ Liste des tâches</a><a href="#incidents" data-view="incidents">◉ Incidents IT</a><a href="#projects" data-view="projects">◇ Projets IT</a><a href="#infrastructure" data-view="infrastructure">▤ Infrastructures</a><a href="#history" data-view="history">◷ Historique</a><a href="#reports" data-view="reports">▥ Rapports</a>
 </nav><div class="sidebar-footer"><span class="online"></span>MySQL · sauvegarde serveur</div></aside>
-<main class="main"><header class="topbar"><div><span>Direction des Systèmes d’Information</span><h3>Gestion des activités IT</h3></div><div class="topbar-right"><span class="connection-status"><?= e($flash ?: 'Données enregistrées dans MySQL') ?></span><div class="user">IT</div></div></header><section class="content">
+<main class="main"><header class="topbar"><div><span>Direction des Systèmes d’Information</span><h3>Gestion des activités IT</h3></div><div class="topbar-right"><span class="connection-status"><?= e($flash ?: ($flashError ?: 'Données enregistrées dans MySQL')) ?></span><div class="user">IT</div></div></header><section class="content">
 <?php if ($flash): ?><p class="flash-message"><?= e($flash) ?></p><?php endif; ?>
+<?php if ($flashError): ?><p class="flash-message error-message"><?= e($flashError) ?></p><?php endif; ?>
 <section class="view" id="view-dashboard"><div class="page-title"><div><p class="eyebrow">ESPACE DE PILOTAGE</p><h1>Tableau de bord</h1><p>Vue générale du suivi des activités informatiques.</p></div><button class="btn-primary" type="button" data-open-task>＋ Nouvelle tâche</button></div>
   <div class="stats"><article class="stat-card"><p>Total des tâches</p><h2><?= count($tasks) ?></h2></article><article class="stat-card"><p>En attente</p><h2><?= $statusCount('En attente') ?></h2></article><article class="stat-card"><p>En cours</p><h2><?= $statusCount('En cours') ?></h2></article><article class="stat-card"><p>Terminées</p><h2><?= $statusCount('Terminée') ?></h2></article><article class="stat-card"><p>En retard</p><h2><?= count(array_filter($tasks, $overdue)) ?></h2></article><article class="stat-card average-card"><p>Avancement moyen</p><h2><?= $average ?>%</h2></article></div>
   <section class="task-section" id="tasks"><div class="section-header"><div><h2>Suivi des tâches</h2><p>Ajoutez, attribuez et suivez les activités informatiques.</p></div><div class="filters"><input id="searchTasks" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche"><select id="filterStatus"><option value="">Tous les statuts</option><option>En attente</option><option>En cours</option><option>Terminée</option></select></div></div>
